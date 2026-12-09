@@ -9,7 +9,7 @@ Usage:
     python app/app.py --share                 # also create a public link
 
 Before running, download from Google Drive (MyDrive/plant-disease-project/models/):
-    mobilenetv2_field.keras (from Notebook 4, recommended), mobilenetv2.keras, basic_cnn.keras,
+    mobilenetv2_field.keras (from Notebook 4, recommended), mobilenetv2_plus.keras, mobilenetv2.keras, basic_cnn.keras,
     class_names.json  ->  put them in the  models/  folder.
 """
 import argparse

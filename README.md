@@ -13,7 +13,7 @@ A deep-learning system that looks at a photo of a plant leaf and predicts whethe
 | 1. Dataset & preprocessing | Phase 1 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/01_dataset_and_preprocessing.ipynb) |
 | 2. Training & evaluation | Phase 2 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/02_train_and_evaluate.ipynb) |
 | 3. Web app & field test | Phase 3 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/03_web_app_and_field_test.ipynb) |
-| 4. Field fine-tuning (real-photo improvement) | Extension | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/04_field_finetuning.ipynb) |
+| 4. Improving accuracy (lab + real photos) | Phase 3 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/04_improve_accuracy.ipynb) |
 
 In each notebook: **Runtime → Change runtime type → T4 GPU**, then **Runtime → Run all**. Full step-by-step guide: [`docs/COLAB_GUIDE.md`](docs/COLAB_GUIDE.md).
 
@@ -90,10 +90,15 @@ We tested both models, **without retraining**, on PlantDoc: real photos from fie
 - Both are well above random guessing (1 in 38 = 2.6%). MobileNetV2 identifies the crop correctly 46% of the time and has the right disease in its top 3 for 39% of photos.
 - **Conclusion:** the system is a strong lab-validated prototype. Real farm deployment needs field images in training.
 
-### Improving real-world accuracy (Notebook 4)
-To reduce domain shift, MobileNetV2 is fine-tuned on a mix of **PlantDoc training photos** (real field/internet images) and **150 PlantVillage photos per class** (so lab knowledge is kept), then re-tested on the **separate PlantDoc test folder**.
+### Improving accuracy (Notebook 4)
+| Part | Goal | Method |
+|---|---|---|
+| **A** | Higher lab accuracy | Longer, deeper fine-tuning of MobileNetV2 on the full PlantVillage training set (top 100 layers unfrozen, learning rate 1e-5, early stopping) |
+| **B** | Higher real-photo accuracy | Fine-tune the Part A model on a mix of **PlantDoc training photos** (real field/internet images) and **150 PlantVillage photos per class** (so lab knowledge is kept) |
 
-_Results: run Notebook 4 to fill in (`results/field_finetune_results.csv`)._
+Both are re-tested on the PlantVillage test set and the **separate PlantDoc test folder**, which is never used for training.
+
+_Results: run Notebook 4 to fill in (`results/improvement_results.csv`)._
 
 ---
 
@@ -104,7 +109,7 @@ _Results: run Notebook 4 to fill in (`results/field_finetune_results.csv`)._
 │   ├── 01_dataset_and_preprocessing.ipynb   # Phase 1: download, explore, split, preprocess
 │   ├── 02_train_and_evaluate.ipynb          # Phase 2: CNN + MobileNetV2, metrics, comparison
 │   ├── 03_web_app_and_field_test.ipynb      # Phase 3: Gradio app + PlantDoc real-world test
-│   └── 04_field_finetuning.ipynb            # Extension: fine-tune on real field photos
+│   └── 04_improve_accuracy.ipynb            # Phase 3: improve lab + real-photo accuracy
 ├── app/
 │   ├── app.py                               # run the web app on your own laptop
 │   └── examples/                            # sample leaf images for the app
