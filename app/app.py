@@ -3,13 +3,13 @@ Plant Disease Detection - web app (run on your own laptop)
 
 Usage:
     pip install -r requirements.txt
-    python app/app.py                         # uses models/mobilenetv2_field.keras if present,
-                                              # otherwise models/mobilenetv2.keras
+    python app/app.py                         # uses the best model found in models/
     python app/app.py --model models/basic_cnn.keras
     python app/app.py --share                 # also create a public link
 
 Before running, download from Google Drive (MyDrive/plant-disease-project/models/):
-    mobilenetv2_field.keras (from Notebook 4, recommended), mobilenetv2_plus.keras, mobilenetv2.keras, basic_cnn.keras,
+    effnetv2_best.keras (from Notebook 5, recommended), mobilenetv2_field.keras, mobilenetv2_plus.keras,
+    mobilenetv2.keras, basic_cnn.keras,
     class_names.json  ->  put them in the  models/  folder.
 """
 import argparse
@@ -44,8 +44,11 @@ def preprocess(pil_img):
 
 def main():
     parser = argparse.ArgumentParser(description='Plant disease detection web app')
-    field_model = os.path.join(ROOT, 'models', 'mobilenetv2_field.keras')
-    default_model = field_model if os.path.exists(field_model) else os.path.join(ROOT, 'models', 'mobilenetv2.keras')
+    # use the best model available: EfficientNetV2 (Notebook 5) > field MobileNetV2 (Notebook 4) > MobileNetV2
+    candidates = ['effnetv2_best.keras', 'mobilenetv2_field.keras', 'mobilenetv2.keras']
+    default_model = next((os.path.join(ROOT, 'models', f) for f in candidates
+                          if os.path.exists(os.path.join(ROOT, 'models', f))),
+                         os.path.join(ROOT, 'models', 'mobilenetv2.keras'))
     parser.add_argument('--model', default=default_model)
     parser.add_argument('--classes', default=os.path.join(ROOT, 'models', 'class_names.json'))
     parser.add_argument('--share', action='store_true', help='create a public gradio.live link')

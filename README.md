@@ -14,6 +14,7 @@ A deep-learning system that looks at a photo of a plant leaf and predicts whethe
 | 2. Training & evaluation | Phase 2 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/02_train_and_evaluate.ipynb) |
 | 3. Web app & field test | Phase 3 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/03_web_app_and_field_test.ipynb) |
 | 4. Improving accuracy (lab + real photos) | Phase 3 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/04_improve_accuracy.ipynb) |
+| 5. Maximum accuracy (EfficientNetV2) | Phase 3 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yashixb-cyber/plant-disease-detection-cnn/blob/main/notebooks/05_maximum_accuracy.ipynb) |
 
 In each notebook: **Runtime → Change runtime type → T4 GPU**, then **Runtime → Run all**. Full step-by-step guide: [`docs/COLAB_GUIDE.md`](docs/COLAB_GUIDE.md).
 
@@ -113,6 +114,11 @@ Both are re-tested on the PlantVillage test set and the **separate PlantDoc test
 
 _Note: the earlier 20.1% field figure used all ~2,600 PlantDoc photos (train + test folders). Here only the 236 test-folder photos are used, because Part B trains on the train folder, so the original model scores 28.39% on this set._
 
+### Maximum accuracy (Notebook 5)
+A stronger backbone, **EfficientNetV2-B0**, is trained on **all lab photos plus real field photos together**, with full fine-tuning (cosine learning-rate schedule), stronger augmentation, mixed precision and test-time augmentation. It is evaluated in three modes: **direct** (any of 38 classes), **crop-first** (most likely crop, then disease) and **crop known** (the user selects the plant, as in the app).
+
+_Results: run Notebook 5 to fill in (`results/maximum_accuracy_results.csv`)._
+
 ---
 
 ## 📁 Repository structure
@@ -122,7 +128,8 @@ _Note: the earlier 20.1% field figure used all ~2,600 PlantDoc photos (train + t
 │   ├── 01_dataset_and_preprocessing.ipynb   # Phase 1: download, explore, split, preprocess
 │   ├── 02_train_and_evaluate.ipynb          # Phase 2: CNN + MobileNetV2, metrics, comparison
 │   ├── 03_web_app_and_field_test.ipynb      # Phase 3: Gradio app + PlantDoc real-world test
-│   └── 04_improve_accuracy.ipynb            # Phase 3: improve lab + real-photo accuracy
+│   ├── 04_improve_accuracy.ipynb            # Phase 3: improve lab + real-photo accuracy
+│   └── 05_maximum_accuracy.ipynb            # Phase 3: EfficientNetV2 trained on lab + real photos
 ├── app/
 │   ├── app.py                               # run the web app on your own laptop
 │   └── examples/                            # sample leaf images for the app

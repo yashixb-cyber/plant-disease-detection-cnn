@@ -73,6 +73,17 @@ It improves the model in two parts: **Part A** raises lab accuracy (longer fine-
 
 ---
 
+## Part 3c: Notebook 5 (maximum accuracy). About 60–90 minutes.
+
+Trains a stronger model (EfficientNetV2-B0) on lab and real photos together, aiming at about 99% on lab photos and the best possible real-photo accuracy.
+
+1. Open **Notebook 5** with its Colab badge, select **T4 GPU**, and click **Run all** (allow Drive with **Select all**).
+2. Keep the tab open. If Colab disconnects, **Run all** again: a finished model is loaded from Drive.
+3. The final table shows lab and real-photo accuracy in three modes (direct, crop-first, crop known), next to the Notebook 4 model.
+4. The model is saved in Drive as `models/effnetv2_best.keras`. Run **Notebook 3** again and the app uses it first.
+
+---
+
 ## Part 4: Put the results into GitHub (after training)
 
 1. In Google Drive, open `plant-disease-project/results/`, select everything, and **Download**.
