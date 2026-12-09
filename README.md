@@ -98,7 +98,20 @@ We tested both models, **without retraining**, on PlantDoc: real photos from fie
 
 Both are re-tested on the PlantVillage test set and the **separate PlantDoc test folder**, which is never used for training.
 
-_Results: run Notebook 4 to fill in (`results/improvement_results.csv`)._
+**Results** (field = 236 real photos in PlantDoc's test folder, never used for training):
+
+| Model | Lab accuracy | Lab macro F1 | Field accuracy | Field top-3 | Field macro F1 | Correct crop | Field (tomato only) |
+|---|---|---|---|---|---|---|---|
+| MobileNetV2 (original, Notebook 2) | 96.80% | 96.32% | 28.39% | 52.97% | 25.79% | 58.90% | 27.54% |
+| **Part A**: + longer fine-tuning | **97.57%** | **97.23%** | 29.66% | 52.54% | 28.83% | 59.75% | 27.54% |
+| **Part B**: + field fine-tuning | 96.75% | 96.29% | **55.08%** | **83.47%** | **54.07%** | **75.85%** | **34.78%** |
+
+- **Part A** raised lab accuracy from 96.80% to **97.57%** (+0.77 points) and lab macro F1 to 97.23%.
+- **Part B** nearly **doubled real-photo accuracy**, from 28.39% to **55.08%**, while lab accuracy stayed at 96.75%. The correct disease is now in the top 3 for **83%** of real photos, and the crop is identified correctly 76% of the time.
+- Tomato remains the hardest crop on real photos (34.78%), because its 10 classes include several look-alike diseases.
+- The web app now uses the Part B model by default, since it is the best choice for real users.
+
+_Note: the earlier 20.1% field figure used all ~2,600 PlantDoc photos (train + test folders). Here only the 236 test-folder photos are used, because Part B trains on the train folder, so the original model scores 28.39% on this set._
 
 ---
 
@@ -134,7 +147,7 @@ python app/app.py            # opens http://127.0.0.1:7860
 ```
 
 ## 🔭 Future work
-1. Collect more real field images (local farms) to extend the field fine-tuning in Notebook 4.
+1. Collect more real field images (especially tomato, from local farms) to push real-photo accuracy beyond 55%.
 2. Detect and crop the leaf first (object detection / segmentation), then classify.
 3. Stronger augmentation: random backgrounds, blur, shadows and lighting changes.
 4. Longer fine-tuning of more MobileNetV2 layers, or larger models such as EfficientNet.
