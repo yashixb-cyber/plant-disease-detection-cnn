@@ -84,6 +84,16 @@ Trains a stronger model (EfficientNetV2-B0) on lab and real photos together, aim
 
 ---
 
+## Part 3d: Notebook 6 (final model). About 1.5–3 hours, resumable.
+
+1. Open **Notebook 6** with its Colab badge, select **T4 GPU**, and click **Run all** (allow Drive with **Select all**).
+2. **Part 1** (ensemble of existing models) finishes in about 15 minutes and saves its results.
+3. **Part 2** trains EfficientNetV2-S. It saves after **every epoch**: if Colab disconnects or the daily GPU limit is reached, **Run all** again later and it continues from the last epoch.
+4. **Part 4 (optional):** put your own leaf photos in Drive under `plant-disease-project/my_test_photos/<class folder>/` (e.g. `Tomato___Septoria_leaf_spot`) and run the last code cell.
+5. Run **Notebook 3** again: the app shows **"Ensemble (best)"** first.
+
+---
+
 ## Part 4: Put the results into GitHub (after training)
 
 1. In Google Drive, open `plant-disease-project/results/`, select everything, and **Download**.

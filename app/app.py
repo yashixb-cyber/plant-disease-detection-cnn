@@ -35,17 +35,17 @@ def crop_of(folder_name):
     return folder_name.split('___')[0].replace('_', ' ').replace(',', '').strip()
 
 
-def preprocess(pil_img):
+def preprocess(pil_img, size=IMG_SIZE):
     """Same as training: fix phone-photo rotation, RGB, 224x224, pixel values 0-255
     (the model normalises internally)."""
-    img = ImageOps.exif_transpose(pil_img).convert('RGB').resize((IMG_SIZE, IMG_SIZE), Image.BILINEAR)
+    img = ImageOps.exif_transpose(pil_img).convert('RGB').resize((size, size), Image.BILINEAR)
     return np.asarray(img, dtype=np.float32)[None, ...]
 
 
 def main():
     parser = argparse.ArgumentParser(description='Plant disease detection web app')
-    # use the best model available: EfficientNetV2 (Notebook 5) > field MobileNetV2 (Notebook 4) > MobileNetV2
-    candidates = ['effnetv2_best.keras', 'mobilenetv2_field.keras', 'mobilenetv2.keras']
+    # use the best single model available: EfficientNetV2-S (Nb 6) > EfficientNetV2-B0 (Nb 5) > MobileNetV2 (Nb 4)
+    candidates = ['effnetv2s_best.keras', 'effnetv2_best.keras', 'mobilenetv2_field.keras', 'mobilenetv2.keras']
     default_model = next((os.path.join(ROOT, 'models', f) for f in candidates
                           if os.path.exists(os.path.join(ROOT, 'models', f))),
                          os.path.join(ROOT, 'models', 'mobilenetv2.keras'))
@@ -72,7 +72,10 @@ def main():
     def predict(pil_img, crop=auto):
         if pil_img is None:
             return {}, 'Please upload a leaf image.'
-        probs = model.predict(preprocess(pil_img), verbose=0)[0]
+        x = preprocess(pil_img, model.input_shape[1])          # 224 or 256, whatever the model expects
+        probs = (model.predict(x, verbose=0)[0]                  # test-time augmentation: average with flips
+                 + model.predict(x[:, :, ::-1], verbose=0)[0]
+                 + model.predict(x[:, ::-1], verbose=0)[0]) / 3
         crop_note = ''
         if crop == auto:
             # crop-first: add up each crop's scores and pick the most likely crop
