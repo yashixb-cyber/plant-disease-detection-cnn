@@ -31,6 +31,10 @@ def pretty_name(folder_name):
     return f'{crop} - {disease[0].upper() + disease[1:]}'
 
 
+def crop_of(folder_name):
+    return folder_name.split('___')[0].replace('_', ' ').replace(',', '').strip()
+
+
 def preprocess(pil_img):
     """Same as training: fix phone-photo rotation, RGB, 224x224, pixel values 0-255
     (the model normalises internally)."""
@@ -59,26 +63,37 @@ def main():
     with open(args.classes) as f:
         class_names = json.load(f)
     labels = [pretty_name(c) for c in class_names]
+    auto = 'Auto (any crop)'
+    crops = [auto] + sorted({crop_of(c) for c in class_names})
 
-    def predict(pil_img):
+    def predict(pil_img, crop=auto):
         if pil_img is None:
             return {}, 'Please upload a leaf image.'
         probs = model.predict(preprocess(pil_img), verbose=0)[0]
+        if crop != auto:
+            # the user told us the plant: compare only that crop's classes, then rescale to 100%
+            mask = np.array([crop_of(c) == crop for c in class_names])
+            probs = np.where(mask, probs, 0.0)
+            probs = probs / max(probs.sum(), 1e-12)
         top = int(probs.argmax())
         status = '✅ Healthy' if 'healthy' in class_names[top] else '⚠️ Disease detected'
         msg = f'### {status}\n**Prediction:** {labels[top]}  \n**Confidence:** {probs[top] * 100:.1f}%'
         if probs[top] < 0.5:
-            msg += '\n\n_Low confidence: try a clearer photo of a single leaf on a plain background._'
-        return {labels[i]: float(p) for i, p in enumerate(probs)}, msg
+            msg += ('\n\n_Low confidence: crop the photo so one leaf fills the frame'
+                    + (', or choose the plant in "Crop"' if crop == auto else '') + '._')
+        if crop != auto:
+            msg += f'  \n_Compared only {crop} classes._'
+        return {labels[i]: float(p) for i, p in enumerate(probs) if p > 0}, msg
 
     examples_dir = os.path.join(ROOT, 'app', 'examples')
-    examples = ([[os.path.join(examples_dir, f)] for f in sorted(os.listdir(examples_dir))
+    examples = ([[os.path.join(examples_dir, f), auto] for f in sorted(os.listdir(examples_dir))
                  if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
                 if os.path.isdir(examples_dir) else None)
 
     gr.Interface(
         fn=predict,
-        inputs=gr.Image(type='pil', label='Upload a leaf photo'),
+        inputs=[gr.Image(type='pil', label='Upload a leaf photo'),
+                gr.Dropdown(crops, value=auto, label='Crop (optional: choose it if you know the plant)')],
         outputs=[gr.Label(num_top_classes=3, label='Top-3 predictions'), gr.Markdown()],
         title='🌿 Plant Disease Detection (CNN)',
         description=f'Model: {os.path.basename(args.model)} · 38 classes · 14 crops. '
