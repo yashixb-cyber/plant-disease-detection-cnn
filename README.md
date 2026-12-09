@@ -110,14 +110,24 @@ Both are re-tested on the PlantVillage test set and the **separate PlantDoc test
 - **Part A** raised lab accuracy from 96.80% to **97.57%** (+0.77 points) and lab macro F1 to 97.23%.
 - **Part B** nearly **doubled real-photo accuracy**, from 28.39% to **55.08%**, while lab accuracy stayed at 96.75%. The correct disease is now in the top 3 for **83%** of real photos, and the crop is identified correctly 76% of the time.
 - Tomato remains the hardest crop on real photos (34.78%), because its 10 classes include several look-alike diseases.
-- The web app now uses the Part B model by default, since it is the best choice for real users.
+- Part B was the app's default model until Notebook 5 (below) produced a better one.
 
 _Note: the earlier 20.1% field figure used all ~2,600 PlantDoc photos (train + test folders). Here only the 236 test-folder photos are used, because Part B trains on the train folder, so the original model scores 28.39% on this set._
 
 ### Maximum accuracy (Notebook 5)
 A stronger backbone, **EfficientNetV2-B0**, is trained on **all lab photos plus real field photos together**, with full fine-tuning (cosine learning-rate schedule), stronger augmentation, mixed precision and test-time augmentation. It is evaluated in three modes: **direct** (any of 38 classes), **crop-first** (most likely crop, then disease) and **crop known** (the user selects the plant, as in the app).
 
-_Results: run Notebook 5 to fill in (`results/maximum_accuracy_results.csv`)._
+**Results** (lab = 8,146 PlantVillage test photos; field = 236 real PlantDoc test photos; both never used in training; test-time augmentation applied to both models):
+
+| Model | Lab – direct | Lab – crop known | Field – direct | Field – crop-first | Field – crop known | Field top-3 |
+|---|---|---|---|---|---|---|
+| MobileNetV2 + field fine-tuning (Notebook 4) | 97.2% | 97.5% | 58.5% | 58.1% | 75.0% | 84.7% |
+| **EfficientNetV2-B0 (Notebook 5)** | **99.0%** | **99.1%** | **60.6%** | **62.3%** | **78.0%** | **85.6%** |
+
+- **Lab accuracy reached 99.0%**, in line with published results on PlantVillage.
+- On real photos, the best automatic mode is **crop-first (62.3%)**, so the app's Auto mode now detects the crop first, then the disease. When the user selects the plant, real-photo accuracy is **78.0%**, and the correct disease is in the top 3 for **85.6%** of real photos.
+- Real-photo accuracy stays well below lab accuracy because only ~2,000 real training photos are publicly available (PlantDoc), many with several leaves, hands or watermarks. The PlantDoc authors also reported about 70%. More real field photos are the key to further gains.
+- The Notebook 4 numbers here are slightly higher than in the table above because test-time augmentation is applied to both models in this comparison.
 
 ---
 

@@ -73,19 +73,25 @@ def main():
         if pil_img is None:
             return {}, 'Please upload a leaf image.'
         probs = model.predict(preprocess(pil_img), verbose=0)[0]
-        if crop != auto:
-            # the user told us the plant: compare only that crop's classes, then rescale to 100%
-            mask = np.array([crop_of(c) == crop for c in class_names])
-            probs = np.where(mask, probs, 0.0)
-            probs = probs / max(probs.sum(), 1e-12)
+        crop_note = ''
+        if crop == auto:
+            # crop-first: add up each crop's scores and pick the most likely crop
+            crop_scores = {c: float(probs[[crop_of(n) == c for n in class_names]].sum()) for c in crops[1:]}
+            chosen = max(crop_scores, key=crop_scores.get)
+            crop_note = f'  \n_Detected crop: {chosen} ({crop_scores[chosen] * 100:.0f}%)._'
+        else:
+            chosen = crop                       # the user told us the plant
+        # compare only the chosen crop's classes, then rescale to 100%
+        mask = np.array([crop_of(c) == chosen for c in class_names])
+        probs = np.where(mask, probs, 0.0)
+        probs = probs / max(probs.sum(), 1e-12)
         top = int(probs.argmax())
         status = '✅ Healthy' if 'healthy' in class_names[top] else '⚠️ Disease detected'
         msg = f'### {status}\n**Prediction:** {labels[top]}  \n**Confidence:** {probs[top] * 100:.1f}%'
         if probs[top] < 0.5:
             msg += ('\n\n_Low confidence: crop the photo so one leaf fills the frame'
                     + (', or choose the plant in "Crop"' if crop == auto else '') + '._')
-        if crop != auto:
-            msg += f'  \n_Compared only {crop} classes._'
+        msg += crop_note if crop == auto else f'  \n_Compared only {crop} classes._'
         return {labels[i]: float(p) for i, p in enumerate(probs) if p > 0}, msg
 
     examples_dir = os.path.join(ROOT, 'app', 'examples')
