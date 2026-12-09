@@ -135,7 +135,21 @@ A stronger backbone, **EfficientNetV2-B0**, is trained on **all lab photos plus 
 - **EfficientNetV2-S at 256×256:** a larger backbone at the full PlantVillage resolution, trained on lab + real photos (resumable training, saved every epoch).
 - **Extra honest metrics:** top-3 accuracy with the crop known, and an optional test on **your own photos** taken with the app's photo guidelines (one leaf filling the frame, plain background, daylight).
 
-_Results: run Notebook 6 to fill in (`results/final_results.csv`)._
+**Final results**: ensemble of **EfficientNetV2-B0 (Notebook 5) + EfficientNetV2-S (Notebook 6)**, chosen on validation photos; tested on 8,146 lab photos and 236 real photos never used in training:
+
+| Test | Accuracy |
+|---|---|
+| **Lab photos** (PlantVillage), direct | **99.4%** |
+| Lab photos, crop-first (app Auto mode) | 99.4% |
+| **Real photos** (PlantDoc), direct | **68.6%** |
+| Real photos, crop-first (app Auto mode) | 67.8% |
+| Real photos, crop known (user selects the plant) | **80.1%** |
+| Real photos, correct disease in top 3 | 89.8% |
+| **Real photos, correct disease in top 3, crop known** | **96.6%** |
+
+- **Lab accuracy 99.4%**, matching the best published results on PlantVillage.
+- On real field photos, top-1 accuracy rose from **28.4%** (original MobileNetV2) to **68.6%**, and to **80.1%** when the user selects the plant, above the ~70% reported by the PlantDoc authors.
+- When the user selects the plant, the correct disease is among the app's 3 suggestions for **96.6%** of real photos.
 
 ---
 
