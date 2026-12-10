@@ -55,6 +55,13 @@ In each notebook: **Runtime → Change runtime type → T4 GPU**, then **Runtime
 | **Split** | 70% train / 15% validation / 15% test, stratified, seed 42 |
 | **Field test set** | PlantDoc (Singh et al., 2020): ~2,600 real-world photos from 28 matching classes ([github](https://github.com/pratikkayal/PlantDoc-Dataset)) |
 
+<p align="center"><img src="results/figures/sample_images.png" width="640" alt="One example leaf from each of the 38 classes"></p>
+
+<details>
+<summary><b>Images per class</b> (the dataset is imbalanced: 152 to 5,507 photos per class)</summary>
+<p align="center"><img src="results/figures/class_distribution.png" width="640" alt="Number of images per class"></p>
+</details>
+
 The notebooks download both datasets automatically. Nothing needs to be uploaded by hand. Full sources, citations, the class list and a download script are in [`data/`](data/README.md).
 
 ---
@@ -187,6 +194,34 @@ A stronger backbone, **EfficientNetV2-B0**, is trained on **all lab photos plus 
 - When the user selects the plant, the correct disease is among the app's 3 suggestions for **96.6%** of real photos.
 - **The app requires the user to choose the crop**, so its expected real-photo accuracy is the crop-known figure (**80.1%** top-1, **96.6%** top-3). When confidence is below 60%, the app shows **"Uncertain"** with the two most likely diseases instead of a single answer.
 
+**All models, same test photos** (with test-time augmentation; from [`results/final_results.csv`](results/final_results.csv). Numbers can differ by a point from earlier tables because Notebook 6 resizes photos from 256 px):
+
+| Model | Lab | Real photos | Real, crop known | Real, top-3 | Real, top-3, crop known |
+|---|---|---|---|---|---|
+| MobileNetV2 + longer fine-tuning (Nb 4A) | 98.0% | 29.7% | 52.1% | 51.7% | 85.2% |
+| MobileNetV2 + real-photo fine-tuning (Nb 4B) | 97.2% | 58.5% | 75.0% | 84.7% | 93.6% |
+| EfficientNetV2-B0 (Nb 5) | 99.0% | 62.3% | 78.0% | 86.4% | 97.0% |
+| EfficientNetV2-S (Nb 6) | 99.3% | 68.6% | 78.8% | 90.7% | 95.8% |
+| **Final ensemble (B0 + S)** | **99.4%** | **68.6%** | **80.1%** | **89.8%** | **96.6%** |
+
+### 📊 Charts
+
+| Final system | How each stage improved |
+|---|---|
+| <img src="results/figures/final_results.png" width="420" alt="Final system accuracy"> | <img src="results/figures/improvement_before_after.png" width="420" alt="MobileNetV2 before and after real-photo fine-tuning"> |
+
+<p align="center"><img src="results/figures/maximum_accuracy_comparison.png" width="720" alt="EfficientNetV2-B0 vs MobileNetV2 with real-photo fine-tuning"></p>
+
+<details>
+<summary><b>Confusion matrices</b> (Phase 2: Basic CNN and MobileNetV2) and <b>training curves</b> (EfficientNetV2-B0)</summary>
+
+<p align="center"><img src="results/figures/basic_cnn_confusion_matrix.png" width="640" alt="Basic CNN confusion matrix"></p>
+<p align="center"><img src="results/figures/mobilenetv2_confusion_matrix.png" width="640" alt="MobileNetV2 confusion matrix"></p>
+<p align="center"><img src="results/figures/effnetv2_b0_training_curves.png" width="720" alt="EfficientNetV2-B0 training curves"></p>
+
+Most mistakes sit just off the diagonal between look-alike diseases of the same crop (e.g. corn gray leaf spot vs northern leaf blight; tomato early blight, target spot and spider mites).
+</details>
+
 ---
 
 ## 📁 Repository structure
@@ -209,7 +244,7 @@ A stronger backbone, **EfficientNetV2-B0**, is trained on **all lab photos plus 
 │   ├── README.md                            # dataset sources, citations, class list
 │   └── download_data.py                     # download the datasets into this folder
 ├── models/      # trained .keras files go here (download from Drive; not stored in git)
-├── results/     # metrics CSVs and figures (copy from Drive after training)
+├── results/     # metrics CSVs and figures/ (charts shown in this README)
 └── requirements.txt
 ```
 
