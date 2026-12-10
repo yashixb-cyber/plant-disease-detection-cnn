@@ -2,7 +2,30 @@
 
 **Artificial Neural Networks & Deep Learning — PBL (AI253IA)**
 
-A deep-learning system that looks at a photo of a plant leaf and predicts whether it is **healthy** or which **disease** it has, out of **38 classes across 14 crops**. We compare a **CNN built from scratch** with **MobileNetV2 transfer learning**, evaluate both with accuracy, precision, recall, F1 and confusion matrices, test them on **real field photos**, and serve the best model in a **web app**.
+A deep-learning system that looks at a photo of a plant leaf and predicts whether it is **healthy** or which **disease** it has, out of **38 classes across 14 crops**.
+
+The project goes step by step from a **CNN built from scratch**, to **MobileNetV2 transfer learning**, to a final **ensemble of EfficientNetV2 models** trained on both lab photos and **real field photos**. Every model is evaluated with accuracy, precision, recall, F1 and confusion matrices, on lab photos and on real-world photos, and the final system is served in a **web app**.
+
+## 🏆 Final results at a glance
+
+| Test (photos never used in training) | Accuracy |
+|---|---|
+| **Lab photos** (PlantVillage, 8,146 photos) | **99.4%** |
+| **Real field photos** (PlantDoc, 236 photos), user selects the crop (as in the app) | **80.1%** |
+| Real field photos, correct disease in the app's top 3 suggestions, crop selected | **96.6%** |
+| Real field photos, fully automatic (no crop given) | 68.6% |
+
+**Final system:** ensemble of **EfficientNetV2-B0 + EfficientNetV2-S** (Notebooks 5–6), with test-time augmentation. The web app asks the user to choose the crop and says **"Uncertain"** when confidence is below 60%.
+
+| Stage | Model | Lab accuracy | Real-photo accuracy (crop known) |
+|---|---|---|---|
+| Phase 2 | Basic CNN (from scratch) | 93.2% | – |
+| Phase 2 | MobileNetV2 (transfer learning) | 96.8% | – |
+| Phase 3 | MobileNetV2 + real-photo fine-tuning | 97.2%* | 75.0%* |
+| Phase 3 | EfficientNetV2-B0 (lab + real photos) | 99.0%* | 78.0%* |
+| **Final** | **Ensemble: EfficientNetV2-B0 + EfficientNetV2-S** | **99.4%*** | **80.1%*** |
+
+\*with test-time augmentation. Full details for every stage are in the [Results](#-results) section below.
 
 ---
 
@@ -51,7 +74,19 @@ Leaf image → Preprocessing → CNN → Feature extraction → Classification �
 | Training | Adam 1e-3, up to 25 epochs, early stopping | Stage 1: head only (Adam 1e-3) · Stage 2: fine-tune top 40 layers (Adam 1e-5) |
 | Shared | Augmentation (flip, rotate, zoom, contrast), class weights for imbalance, dropout, ReduceLROnPlateau | |
 
-**Evaluation:** accuracy, top-3 accuracy, precision, recall, F1 (macro and weighted), per-class report, normalised confusion matrix, most-confused pairs, lab vs field accuracy.
+### How the models improved (Phase 3)
+
+| Notebook | Model | What changed | Why |
+|---|---|---|---|
+| 4 (Part A) | MobileNetV2 | Longer, deeper fine-tuning (top 100 layers) | Higher lab accuracy |
+| 4 (Part B) | MobileNetV2 | Fine-tuned on **real field photos** (PlantDoc train) + lab photos | Fixes the lab-vs-field gap (domain shift) |
+| 5 | **EfficientNetV2-B0** | Newer backbone, trained on lab + real photos together, all layers fine-tuned (cosine learning rate), stronger augmentation, mixed precision | Better accuracy on both |
+| 6 | **EfficientNetV2-S** at 256×256 | Larger backbone at full image resolution | More detail, better on look-alike diseases |
+| 6 | **Ensemble** | Averages EfficientNetV2-B0 + EfficientNetV2-S, combination chosen on **validation** photos only | Combines the strengths of both |
+
+**Prediction:** test-time augmentation (average over the photo and its flipped copies). The app asks for the **crop**, then compares only that crop's diseases, and shows **"Uncertain"** with the two most likely diseases below 60% confidence.
+
+**Evaluation:** accuracy, top-3 accuracy, precision, recall, F1 (macro and weighted), per-class report, normalised confusion matrix, most-confused pairs, lab vs field accuracy, and accuracy with the crop known.
 
 ---
 
@@ -182,20 +217,23 @@ A stronger backbone, **EfficientNetV2-B0**, is trained on **all lab photos plus 
 
 ```bash
 pip install -r requirements.txt
-# copy mobilenetv2.keras, basic_cnn.keras and class_names.json from
+# copy effnetv2s_best.keras (or effnetv2_best.keras) and class_names.json from
 # Google Drive (MyDrive/plant-disease-project/models/) into models/
-python app/app.py            # opens http://127.0.0.1:7860
+python app/app.py            # opens http://127.0.0.1:7860 (uses the best model it finds)
 ```
+The laptop app runs one model; the Colab app (Notebook 3) also offers the full ensemble.
 
 ## 🔭 Future work
-1. Collect more real field images (especially tomato, from local farms) to push real-photo accuracy beyond 55%.
-2. Detect and crop the leaf first (object detection / segmentation), then classify.
-3. Stronger augmentation: random backgrounds, blur, shadows and lighting changes.
-4. Longer fine-tuning of more MobileNetV2 layers, or larger models such as EfficientNet.
-5. Convert to TensorFlow Lite for an offline mobile app.
+1. **Collect real field photos** from local farms (especially tomato and potato), the biggest remaining lever for real-world accuracy.
+2. **Detect and crop the leaf first** (object detection / segmentation), so hands, soil and other leaves don't confuse the classifier.
+3. **Out-of-distribution detection**: recognise photos of plants or diseases outside the 38 classes instead of forcing one of them.
+4. **Mobile app**: convert the model to TensorFlow Lite so it works offline in the field.
+5. Test on a larger set of real photos taken following the app's photo guidelines (Notebook 6, Part 4).
 
 ## ⚠️ Limitations
-- PlantVillage images are lab photos (one leaf, plain background), so accuracy on real farm photos is much lower: 20.1% for MobileNetV2 on PlantDoc vs 96.8% in the lab.
+- Real field photos remain harder than lab photos: **99.4%** on lab photos vs **80.1%** on real photos with the crop selected (68.6% fully automatic). Only ~2,000 real training photos are publicly available.
+- Some diseases look very similar (e.g. tomato early blight, Septoria leaf spot, target spot and bacterial spot); the model can confuse them, which is why the app shows its top 3 and an "Uncertain" message.
+- The real-photo test set (PlantDoc test folder) is small (236 photos), so those percentages have a margin of error of several points.
 - The model only knows the 38 classes it was trained on; any other plant or disease is forced into one of them.
 - It is a decision-support prototype, not a replacement for an agricultural expert.
 
@@ -206,3 +244,4 @@ python app/app.py            # opens http://127.0.0.1:7860
 4. Sandler, M., Howard, A., Zhu, M., Zhmoginov, A., & Chen, L. C. (2018). MobileNetV2: Inverted Residuals and Linear Bottlenecks. *CVPR*.
 5. Ferentinos, K. P. (2018). Deep learning models for plant disease detection and diagnosis. *Computers and Electronics in Agriculture*, 145, 311–318.
 6. Too, E. C., et al. (2019). A comparative study of fine-tuning deep learning models for plant disease identification. *Computers and Electronics in Agriculture*, 161, 272–279.
+7. Tan, M., & Le, Q. V. (2021). EfficientNetV2: Smaller Models and Faster Training. *ICML*.

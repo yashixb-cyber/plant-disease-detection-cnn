@@ -97,7 +97,38 @@ Example of why accuracy alone is misleading: if a model always said "Orange – 
 We run both models on PlantDoc field photos. Accuracy drops a lot, because the model got used to lab photos (plain background, even lighting). This is called **domain shift** and is the main honest limitation of the project. Mohanty et al. reported the same thing.
 
 ### Step 7: Web app (Notebook 3)
-Built with **Gradio**: upload a photo and see the predicted disease, confidence and top-3 guesses. It gives a public link that works on phones.
+Built with **Gradio**: upload a photo, **choose the crop**, and see the predicted disease, its confidence and the top-3 guesses. It gives a public link that works on phones.
+
+---
+
+## 4b. Phase 3: how we pushed the accuracy up (Notebooks 4–6)
+
+After Phase 2 we had **96.8%** on lab photos but only about **28%** on real field photos. Each step below fixed part of that.
+
+### Step 8: Longer fine-tuning (Notebook 4, Part A)
+We let more of MobileNetV2's layers learn (100 instead of 40) for a few more epochs. Lab accuracy rose to **97.6%**, but real photos barely changed. **Lesson:** more practice on lab photos doesn't teach the model about real photos.
+
+### Step 9: Learning from real photos (Notebook 4, Part B)
+We added about 2,000 **real field photos** (PlantDoc's training folder) to training, mixed with some lab photos so it wouldn't forget them. Real-photo accuracy nearly **doubled** (28% → 55%). **Lesson:** the model must *see* real backgrounds, hands and lighting to learn that they are not part of the disease. This problem is called **domain shift**.
+
+### Step 10: A better CNN (Notebook 5)
+We switched to **EfficientNetV2-B0**, a newer CNN from Google (2021) that is more accurate for its size, and trained it on lab and real photos together from the start, with:
+- **All layers fine-tuned** with a **cosine learning rate** (starts higher, smoothly decreases)
+- **Stronger augmentation** (zoom, shift, brightness) to imitate real photos
+- **Mixed precision**: uses 16-bit numbers where safe, so training runs about 2× faster
+- **Test-time augmentation (TTA)**: the model also looks at flipped copies of each photo and averages the answers
+
+Lab accuracy reached **99.0%**.
+
+### Step 11: A bigger model and an ensemble (Notebook 6)
+- **EfficientNetV2-S** is a larger version, trained at **256×256** (the original image size) for more detail.
+- An **ensemble** averages the answers of several models, like asking two experts and combining their opinions. Which models to combine was decided using the **validation** photos only, so the test score stays fair.
+
+**Final result:** **99.4%** on lab photos; on real photos **80.1%** when the crop is selected, and the right disease is in the top 3 for **96.6%** of real photos.
+
+### Step 12: Making the app honest and safe
+- **Crop is required:** the farmer always knows the plant, and telling the app removes a whole kind of mistake (e.g. confusing a tomato leaf with an apple disease).
+- **"Uncertain" below 60% confidence:** instead of a confident wrong answer, the app shows the two most likely diseases and suggests asking an expert. Some diseases (early blight, Septoria leaf spot, bacterial spot) genuinely look alike.
 
 ---
 
@@ -120,4 +151,6 @@ Built with **Gradio**: upload a photo and see the predicted disease, confidence 
 | scikit-learn | data split, class weights, metrics |
 | Matplotlib, Seaborn | graphs and confusion matrices |
 | Gradio | web app |
+| EfficientNetV2 (B0 and S) | the final, most accurate CNNs (pretrained by Google, fine-tuned by us) |
+| Mixed precision, test-time augmentation | faster training; steadier predictions |
 | Git / GitHub | storing and sharing the code |

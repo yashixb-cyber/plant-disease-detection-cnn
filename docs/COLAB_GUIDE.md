@@ -46,14 +46,15 @@ Free Colab has a daily GPU limit. Wait a few hours, or try another teammate's Go
 
 ---
 
-## Part 3: Notebook 3 (Phase 3: web app & field test). About 10 minutes.
+## Part 3: Notebook 3 (web app & field test). About 10 minutes.
 
-1. Open **Notebook 3**, **Copy to Drive**, select **T4 GPU**.
-2. Run the cells **from top to bottom** (use `Shift + Enter`, or `Runtime → Run all`).
+1. Open **Notebook 3** from its Colab badge (always open it fresh from GitHub, so you get the latest version) and select **T4 GPU** (or **CPU**: the app also works without a GPU, just slower).
+2. Run the cells **from top to bottom** with `Shift + Enter`. The model cell prints `Models in the app: ['Ensemble (best)', ...]`.
 3. After the Gradio cell, a link appears:
    `Running on public URL: https://xxxxxxxx.gradio.live`
-   Open it in your browser **or on your phone** and upload a leaf photo. 🎉
-4. Continue running the cells below for the **real-world field test** (PlantDoc). It shows how accuracy drops on farm photos.
+   Open it in your browser **or on your phone**.
+4. In the app: **upload a leaf photo**, **choose the crop** (required), and click **Submit**. Below 60% confidence it shows **"Uncertain"** with the two most likely diseases.
+5. Optional: continue with the cells below for the **real-world field test** (PlantDoc).
 
 > The app link only works while the notebook is running. For the final demo, open Notebook 3 a few minutes before and run it.
 
