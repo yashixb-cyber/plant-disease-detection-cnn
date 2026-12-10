@@ -66,49 +66,50 @@ def main():
     with open(args.classes) as f:
         class_names = json.load(f)
     labels = [pretty_name(c) for c in class_names]
-    auto = 'Auto (any crop)'
-    crops = [auto] + sorted({crop_of(c) for c in class_names})
+    crops = sorted({crop_of(c) for c in class_names})
+    uncertain = 0.60   # below this confidence the app says it is not sure
 
-    def predict(pil_img, crop=auto):
+    def predict(pil_img, crop=None):
         if pil_img is None:
             return {}, 'Please upload a leaf image.'
+        if not crop:
+            return {}, '### 🌱 Please choose the crop (plant) first, then click Submit.'
         x = preprocess(pil_img, model.input_shape[1])          # 224 or 256, whatever the model expects
         probs = (model.predict(x, verbose=0)[0]                  # test-time augmentation: average with flips
                  + model.predict(x[:, :, ::-1], verbose=0)[0]
                  + model.predict(x[:, ::-1], verbose=0)[0]) / 3
-        crop_note = ''
-        if crop == auto:
-            # crop-first: add up each crop's scores and pick the most likely crop
-            crop_scores = {c: float(probs[[crop_of(n) == c for n in class_names]].sum()) for c in crops[1:]}
-            chosen = max(crop_scores, key=crop_scores.get)
-            crop_note = f'  \n_Detected crop: {chosen} ({crop_scores[chosen] * 100:.0f}%)._'
-        else:
-            chosen = crop                       # the user told us the plant
-        # compare only the chosen crop's classes, then rescale to 100%
-        mask = np.array([crop_of(c) == chosen for c in class_names])
+        # the user told us the plant: compare only that crop's classes, then rescale to 100%
+        mask = np.array([crop_of(c) == crop for c in class_names])
         probs = np.where(mask, probs, 0.0)
         probs = probs / max(probs.sum(), 1e-12)
-        top = int(probs.argmax())
-        status = '✅ Healthy' if 'healthy' in class_names[top] else '⚠️ Disease detected'
-        msg = f'### {status}\n**Prediction:** {labels[top]}  \n**Confidence:** {probs[top] * 100:.1f}%'
-        if probs[top] < 0.5:
-            msg += ('\n\n_Low confidence: crop the photo so one leaf fills the frame'
-                    + (', or choose the plant in "Crop"' if crop == auto else '') + '._')
-        msg += crop_note if crop == auto else f'  \n_Compared only {crop} classes._'
+        order = np.argsort(-probs)
+        top, second = int(order[0]), int(order[1])
+        conf = probs[top]
+        if conf < uncertain:
+            msg = (f'### ❓ Uncertain\n**Most likely:** {labels[top]} ({conf * 100:.1f}%)  \n'
+                   f'**Also possible:** {labels[second]} ({probs[second] * 100:.1f}%)\n\n'
+                   '_The model is not sure. Try a clearer photo where one leaf fills the frame, '
+                   'and please confirm with an agricultural expert._')
+        else:
+            status = '✅ Healthy' if 'healthy' in class_names[top] else '⚠️ Disease detected'
+            msg = f'### {status}\n**Prediction:** {labels[top]}  \n**Confidence:** {conf * 100:.1f}%'
+        msg += f'  \n_Compared only {crop} classes._'
         return {labels[i]: float(p) for i, p in enumerate(probs) if p > 0}, msg
 
     examples_dir = os.path.join(ROOT, 'app', 'examples')
-    examples = ([[os.path.join(examples_dir, f), auto] for f in sorted(os.listdir(examples_dir))
-                 if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
+    examples = ([[os.path.join(examples_dir, f), crop_of(os.path.splitext(f)[0])]
+                 for f in sorted(os.listdir(examples_dir))
+                 if f.lower().endswith(('.jpg', '.jpeg', '.png')) and '___' in f]
                 if os.path.isdir(examples_dir) else None)
 
     gr.Interface(
         fn=predict,
-        inputs=[gr.Image(type='pil', label='Upload a leaf photo'),
-                gr.Dropdown(crops, value=auto, label='Crop (optional: choose it if you know the plant)')],
+        inputs=[gr.Image(type='pil', label='1. Upload a leaf photo'),
+                gr.Dropdown(crops, value=None, label='2. Choose the crop (required)')],
         outputs=[gr.Label(num_top_classes=3, label='Top-3 predictions'), gr.Markdown()],
         title='🌿 Plant Disease Detection (CNN)',
         description=f'Model: {os.path.basename(args.model)} · 38 classes · 14 crops. '
+                    'Upload one leaf, choose the plant, and click Submit. '
                     'Study project, not a replacement for an agricultural expert.',
         examples=examples or None,
     ).launch(share=args.share)
