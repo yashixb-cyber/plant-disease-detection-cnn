@@ -101,8 +101,6 @@ Trains a stronger model (EfficientNetV2-B0) on lab and real photos together, aim
 2. On GitHub, open the repo → `results/` folder → **Add file → Upload files** → drag in the CSV files and the `figures` folder → **Commit changes**.
 3. Fill in the **Results** table in `README.md` (GitHub → click the file → ✏️ pencil icon → edit → Commit).
 
-Or just send the CSV files to Claude and ask it to update the repo.
-
 > The `.keras` model files are **not** uploaded to GitHub on purpose (large binary files). They stay in Drive.
 
 ---
@@ -116,4 +114,4 @@ Or just send the CSV files to Claude and ask it to update the repo.
 | Download step very slow / fails | Run that cell again. If GitHub is blocked on your network, try a different network or a phone hotspot |
 | `No trained models found` in Notebook 3 | Run Notebook 2 completely first, with the same Google account |
 | `ResourceExhaustedError` / out of memory | In the setup cell change `BATCH_SIZE = 32` to `16`, then *Run all* |
-| Any other red error | Copy the full error message and send it to Claude |
+| Any other red error | Copy the full error message and search it online, or ask a teammate or the course mentor |
